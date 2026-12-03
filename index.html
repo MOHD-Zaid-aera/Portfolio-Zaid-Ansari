@@ -35,6 +35,7 @@
         <li><a href="#about" class="nav-link">About</a></li>
         <li><a href="#skills" class="nav-link">Skills</a></li>
         <li><a href="#projects" class="nav-link">Projects</a></li>
+        <li><a href="#certificates" class="nav-link">Certificates</a></li>
         <li><a href="#contact" class="nav-link">Contact</a></li>
       </ul>
 
@@ -497,6 +498,116 @@
     </div>
   </section>
 
+  <!-- ========== CERTIFICATES & INTERNSHIP ========== -->
+  <section class="section certificates" id="certificates">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-tag">// credentials</span>
+        <h2 class="section-title">Internship &amp; Certificates</h2>
+        <p class="section-subtitle">Verified industry credentials and hands-on training milestones.</p>
+      </div>
+
+      <div class="cert-showcase fade-in">
+        <!-- Left: Visual Certificate Preview -->
+        <button type="button" class="cert-preview-trigger" id="openCertModalTrigger" aria-label="Expand internship certificate">
+          <div class="cert-sheet">
+            <div class="cert-corner cert-corner-tl"></div>
+            <div class="cert-corner cert-corner-br"></div>
+
+            <div class="cert-sheet-top">
+              <span class="cert-org-pill"><i class="fa-solid fa-building"></i> Extech Digital</span>
+              <span class="cert-org-brand"><i class="fa-solid fa-graduation-cap"></i> Edu-versity</span>
+            </div>
+
+            <div class="cert-sheet-body">
+              <span class="cert-doc-title">CERTIFICATE</span>
+              <span class="cert-doc-sub">of INTERNSHIP</span>
+              <span class="cert-presented">PROUDLY PRESENTED TO</span>
+              <strong class="cert-recipient">Zaid Ansari</strong>
+              <p class="cert-desc-mini">
+                for successful completion of the Industrial Internship in
+                <strong>Full Stack Web Development</strong> from <strong>01/04/2025</strong> to <strong>30/06/2025</strong>.
+              </p>
+            </div>
+
+            <div class="cert-sheet-footer">
+              <div class="cert-qr-mini">
+                <i class="fa-solid fa-qrcode"></i>
+                <span>Wipro DICE ID</span>
+              </div>
+              <div class="cert-medal">
+                <i class="fa-solid fa-award"></i>
+              </div>
+              <div class="cert-date-mini">
+                <strong>18/06/2025</strong>
+                <span>Date Issued</span>
+              </div>
+            </div>
+
+            <div class="cert-verified-ribbon">
+              <i class="fa-solid fa-circle-check"></i> VERIFIED CERTIFICATE
+            </div>
+
+            <div class="cert-hover-overlay">
+              <span><i class="fa-solid fa-expand"></i> Click to Inspect Certificate</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- Right: Detailed Information -->
+        <div class="cert-details">
+          <div class="cert-badges">
+            <span class="cert-badge-verified">
+              <i class="fa-solid fa-shield-halved"></i> Verified via Wipro DICE ID
+            </span>
+            <span class="cert-badge-duration">
+              <i class="fa-regular fa-clock"></i> 3 Months Industrial Training
+            </span>
+          </div>
+
+          <h3 class="cert-title">Industrial Internship in Full Stack Web Development</h3>
+          <p class="cert-issuer">
+            Issued jointly by <strong>Edu-versity</strong> &amp; <strong>Extech Digital</strong>
+          </p>
+
+          <div class="cert-meta-grid">
+            <div class="cert-meta-item">
+              <span class="cert-meta-label"><i class="fa-regular fa-user"></i> Recipient</span>
+              <strong class="cert-meta-value">Zaid Ansari</strong>
+            </div>
+            <div class="cert-meta-item">
+              <span class="cert-meta-label"><i class="fa-regular fa-calendar"></i> Internship Period</span>
+              <strong class="cert-meta-value">01 Apr 2025 – 30 Jun 2025</strong>
+            </div>
+            <div class="cert-meta-item">
+              <span class="cert-meta-label"><i class="fa-solid fa-certificate"></i> Date of Issue</span>
+              <strong class="cert-meta-value">18 June 2025</strong>
+            </div>
+            <div class="cert-meta-item">
+              <span class="cert-meta-label"><i class="fa-solid fa-pen-nib"></i> Authorized By</span>
+              <strong class="cert-meta-value">Chief Executive Officer</strong>
+            </div>
+          </div>
+
+          <ul class="cert-highlights">
+            <li><i class="fa-solid fa-check"></i> Completed intensive 3-month industrial internship in Full Stack Web Development.</li>
+            <li><i class="fa-solid fa-check"></i> Built responsive UIs and full-stack web workflows using HTML5, CSS3, JavaScript, and Node.js.</li>
+            <li><i class="fa-solid fa-check"></i> Digitally authenticated with QR verification powered by <strong>Wipro DICE ID</strong>.</li>
+          </ul>
+
+          <div class="cert-actions">
+            <button type="button" class="btn btn-primary" id="openCertModalBtn">
+              <i class="fa-solid fa-expand"></i> View Full Certificate
+            </button>
+            <a href="#projects" class="btn btn-outline">
+              <i class="fa-solid fa-code"></i> See Related Projects
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ========== CONTACT ========== -->
   <section class="section contact" id="contact">
     <div class="container">
@@ -598,6 +709,60 @@
       </div>
     </div>
   </footer>
+
+  <!-- ========== CERTIFICATE LIGHTBOX MODAL ========== -->
+  <div class="cert-modal" id="certModal" role="dialog" aria-modal="true" aria-labelledby="certModalTitle" aria-hidden="true">
+    <div class="cert-modal-backdrop" id="certModalBackdrop"></div>
+    <div class="cert-modal-dialog">
+      <button type="button" class="cert-modal-close" id="closeCertModal" aria-label="Close certificate preview">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="cert-sheet cert-sheet--large">
+        <div class="cert-corner cert-corner-tl"></div>
+        <div class="cert-corner cert-corner-br"></div>
+
+        <div class="cert-sheet-top">
+          <span class="cert-org-pill"><i class="fa-solid fa-building"></i> Extech Digital</span>
+          <span class="cert-org-brand"><i class="fa-solid fa-graduation-cap"></i> Edu-versity</span>
+        </div>
+
+        <div class="cert-sheet-body">
+          <span class="cert-doc-title" id="certModalTitle">CERTIFICATE</span>
+          <span class="cert-doc-sub">of INTERNSHIP</span>
+          <span class="cert-presented">PROUDLY PRESENTED TO</span>
+          <strong class="cert-recipient">Zaid Ansari</strong>
+          <p class="cert-desc-mini">
+            for successful completion of the Industrial Internship in
+            <strong>Full Stack Web Development</strong> from <strong>01/04/2025</strong> to <strong>30/06/2025</strong>.
+          </p>
+        </div>
+
+        <div class="cert-sheet-footer">
+          <div class="cert-qr-mini">
+            <i class="fa-solid fa-qrcode"></i>
+            <span>Scan to verify &bull; Powered by Wipro DICE ID</span>
+          </div>
+          <div class="cert-signatory">
+            <span class="cert-sign-script">CEO Signature</span>
+            <span class="cert-sign-line"></span>
+            <strong>Chief Executive Officer</strong>
+          </div>
+          <div class="cert-medal">
+            <i class="fa-solid fa-award"></i>
+          </div>
+          <div class="cert-date-mini">
+            <strong>18/06/2025</strong>
+            <span>Date</span>
+          </div>
+        </div>
+
+        <div class="cert-verified-ribbon">
+          <i class="fa-solid fa-circle-check"></i> VERIFIED CERTIFICATE &bull; WIPRO DICE ID
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ========== BACK TO TOP ========== -->
   <button class="back-to-top" id="backToTop" type="button" aria-label="Back to top" title="Back to top">

@@ -72,7 +72,7 @@ let activeTheme = THEMES[0];
     }
   });
 
-  const interactiveSelector = 'a, button, input, textarea, .project-card, .skill-category, .tool-chip';
+  const interactiveSelector = 'a, button, input, textarea, .project-card, .skill-category, .tool-chip, .cert-preview-trigger';
   document.addEventListener('mouseover', (e) => {
     if (e.target.closest(interactiveSelector)) {
       if (ring) ring.classList.add('hovered');
@@ -529,7 +529,7 @@ let activeTheme = THEMES[0];
   if (window.matchMedia('(pointer: coarse)').matches) return;
 
   const cards = document.querySelectorAll(
-    '.project-card, .skill-category, .contact-form-wrapper, .contact-info-card'
+    '.project-card, .skill-category, .contact-form-wrapper, .contact-info-card, .cert-showcase'
   );
 
   cards.forEach((card) => {
@@ -544,7 +544,8 @@ let activeTheme = THEMES[0];
       card.style.setProperty('--mouse-x', `${x}px`);
       card.style.setProperty('--mouse-y', `${y}px`);
 
-      // Subtle 3D perspective tilt
+      // Subtle 3D perspective tilt (skip strong tilt on wide cert-showcase)
+      if (card.classList.contains('cert-showcase')) return;
       const centerX = rect.width / 2;
       const centerY = rect.height / 2;
       const rotateX = ((y - centerY) / centerY) * -4.5;
@@ -680,7 +681,43 @@ let activeTheme = THEMES[0];
 
 
 // ============================================================
-// 14. FOOTER YEAR
+// 14. CERTIFICATE LIGHTBOX MODAL
+// ============================================================
+(function initCertModal() {
+  const modal       = document.getElementById('certModal');
+  const backdrop    = document.getElementById('certModalBackdrop');
+  const closeBtn    = document.getElementById('closeCertModal');
+  const openTrigger = document.getElementById('openCertModalTrigger');
+  const openBtn     = document.getElementById('openCertModalBtn');
+  if (!modal) return;
+
+  function openModal() {
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  if (openTrigger) openTrigger.addEventListener('click', openModal);
+  if (openBtn)     openBtn.addEventListener('click', openModal);
+  if (closeBtn)    closeBtn.addEventListener('click', closeModal);
+  if (backdrop)    backdrop.addEventListener('click', closeModal);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('open')) {
+      closeModal();
+    }
+  });
+})();
+
+
+// ============================================================
+// 15. FOOTER YEAR
 // ============================================================
 (function setYear() {
   const el = document.getElementById('year');
