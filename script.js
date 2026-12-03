@@ -1,30 +1,105 @@
 /* ============================================================
    ZAID ANSARI PORTFOLIO — script.js
-   Pure vanilla JS
+   Pure vanilla JS • Multi-theme + Interactive Animations
    ============================================================ */
 
 'use strict';
 
 // ============================================================
-// 1. CURSOR GLOW EFFECT
+// 0. THEME CONFIG & PARTICLE PALETTE SYNC
 // ============================================================
-(function initCursorGlow() {
-  const glow = document.getElementById('cursorGlow');
-  if (!glow) return;
+const THEMES = [
+  { id: 'aurora', label: 'Aurora', rgb1: '168,85,247',  rgb2: '255,107,107' },
+  { id: 'solar',  label: 'Solar',  rgb1: '245,158,11',  rgb2: '20,184,166'  },
+  { id: 'ocean',  label: 'Ocean',  rgb1: '99,102,241',  rgb2: '34,211,238'  },
+];
 
-  let mouseX = 0, mouseY = 0;
-  let glowX = 0, glowY = 0;
+let activeTheme = THEMES[0];
+
+(function initThemeSwitcher() {
+  const toggleBtn = document.getElementById('themeToggle');
+  const labelEl   = toggleBtn ? toggleBtn.querySelector('.theme-label') : null;
+
+  function applyTheme(themeObj) {
+    activeTheme = themeObj;
+    if (themeObj.id === 'aurora') {
+      document.documentElement.removeAttribute('data-color-theme');
+    } else {
+      document.documentElement.setAttribute('data-color-theme', themeObj.id);
+    }
+    if (labelEl) labelEl.textContent = themeObj.label;
+    try { localStorage.setItem('portfolio-theme', themeObj.id); } catch (_) {}
+    window.dispatchEvent(new CustomEvent('themechange', { detail: themeObj }));
+  }
+
+  // Restore saved theme if present
+  try {
+    const saved = localStorage.getItem('portfolio-theme');
+    const found = THEMES.find((t) => t.id === saved);
+    if (found) applyTheme(found);
+  } catch (_) {}
+
+  if (!toggleBtn) return;
+
+  toggleBtn.addEventListener('click', () => {
+    const nextIdx = (THEMES.findIndex((t) => t.id === activeTheme.id) + 1) % THEMES.length;
+    applyTheme(THEMES[nextIdx]);
+  });
+})();
+
+
+// ============================================================
+// 1. DUAL CUSTOM CURSOR + GLOW EFFECT
+// ============================================================
+(function initCustomCursor() {
+  const glow = document.getElementById('cursorGlow');
+  const ring = document.getElementById('cursorRing');
+  const dot  = document.getElementById('cursorDot');
+  if (!glow && !ring && !dot) return;
+  if (window.matchMedia('(pointer: coarse)').matches) return;
+
+  let mouseX = window.innerWidth / 2;
+  let mouseY = window.innerHeight / 2;
+  let glowX = mouseX, glowY = mouseY;
+  let ringX = mouseX, ringY = mouseY;
 
   document.addEventListener('mousemove', (e) => {
     mouseX = e.clientX;
     mouseY = e.clientY;
+    if (dot) {
+      dot.style.left = mouseX + 'px';
+      dot.style.top  = mouseY + 'px';
+    }
+  });
+
+  const interactiveSelector = 'a, button, input, textarea, .project-card, .skill-category, .tool-chip';
+  document.addEventListener('mouseover', (e) => {
+    if (e.target.closest(interactiveSelector)) {
+      if (ring) ring.classList.add('hovered');
+      if (dot)  dot.classList.add('hovered');
+    }
+  });
+  document.addEventListener('mouseout', (e) => {
+    if (e.target.closest(interactiveSelector)) {
+      if (ring) ring.classList.remove('hovered');
+      if (dot)  dot.classList.remove('hovered');
+    }
   });
 
   function animateCursor() {
     glowX += (mouseX - glowX) * 0.08;
     glowY += (mouseY - glowY) * 0.08;
-    glow.style.left = glowX + 'px';
-    glow.style.top  = glowY + 'px';
+    ringX += (mouseX - ringX) * 0.18;
+    ringY += (mouseY - ringY) * 0.18;
+
+    if (glow) {
+      glow.style.left = glowX + 'px';
+      glow.style.top  = glowY + 'px';
+    }
+    if (ring) {
+      ring.style.left = ringX + 'px';
+      ring.style.top  = ringY + 'px';
+    }
     requestAnimationFrame(animateCursor);
   }
   animateCursor();
@@ -32,12 +107,43 @@
 
 
 // ============================================================
-// 2. STICKY NAVBAR + ACTIVE LINK HIGHLIGHTING
+// 2. SCROLL PROGRESS BAR & BACK TO TOP
+// ============================================================
+(function initScrollHelpers() {
+  const progressBar = document.getElementById('scrollProgress');
+  const backToTop   = document.getElementById('backToTop');
+
+  function onScroll() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docHeight > 0 ? Math.min((scrollTop / docHeight) * 100, 100) : 0;
+
+    if (progressBar) progressBar.style.width = pct + '%';
+    if (backToTop) {
+      if (scrollTop > 420) backToTop.classList.add('visible');
+      else backToTop.classList.remove('visible');
+    }
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  if (backToTop) {
+    backToTop.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+})();
+
+
+// ============================================================
+// 3. STICKY NAVBAR + ACTIVE LINK HIGHLIGHTING
 // ============================================================
 (function initNavbar() {
-  const navbar = document.getElementById('navbar');
+  const navbar   = document.getElementById('navbar');
   const navLinks = document.querySelectorAll('.nav-link');
   const sections = document.querySelectorAll('section[id]');
+  if (!navbar) return;
 
   function updateNavbar() {
     if (window.scrollY > 60) {
@@ -46,10 +152,9 @@
       navbar.classList.remove('scrolled');
     }
 
-    // Active link
     let currentSection = '';
     sections.forEach((section) => {
-      const sectionTop = section.offsetTop - 120;
+      const sectionTop = section.offsetTop - 130;
       if (window.scrollY >= sectionTop) {
         currentSection = section.getAttribute('id');
       }
@@ -69,11 +174,12 @@
 
 
 // ============================================================
-// 3. HAMBURGER MOBILE MENU
+// 4. HAMBURGER MOBILE MENU
 // ============================================================
 (function initHamburger() {
-  const btn = document.getElementById('hamburger');
-  const menu = document.getElementById('navLinks');
+  const navbar = document.getElementById('navbar');
+  const btn    = document.getElementById('hamburger');
+  const menu   = document.getElementById('navLinks');
   if (!btn || !menu) return;
 
   btn.addEventListener('click', () => {
@@ -82,7 +188,6 @@
     document.body.style.overflow = menu.classList.contains('open') ? 'hidden' : '';
   });
 
-  // Close on link click
   menu.querySelectorAll('.nav-link').forEach((link) => {
     link.addEventListener('click', () => {
       btn.classList.remove('open');
@@ -91,9 +196,8 @@
     });
   });
 
-  // Close on outside click
   document.addEventListener('click', (e) => {
-    if (!navbar.contains(e.target) && menu.classList.contains('open')) {
+    if (navbar && !navbar.contains(e.target) && menu.classList.contains('open')) {
       btn.classList.remove('open');
       menu.classList.remove('open');
       document.body.style.overflow = '';
@@ -103,7 +207,7 @@
 
 
 // ============================================================
-// 4. SMOOTH SCROLLING FOR NAV LINKS
+// 5. SMOOTH SCROLLING FOR NAV LINKS
 // ============================================================
 (function initSmoothScroll() {
   document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
@@ -120,7 +224,7 @@
 
 
 // ============================================================
-// 5. TYPING ANIMATION
+// 6. TYPING ANIMATION
 // ============================================================
 (function initTyping() {
   const el = document.getElementById('typingText');
@@ -138,10 +242,10 @@
   let phraseIndex = 0;
   let charIndex   = 0;
   let isDeleting  = false;
-  const typingSpeed  = 90;
-  const deletingSpeed = 55;
-  const pauseAfterType = 2000;
-  const pauseAfterDelete = 400;
+  const typingSpeed      = 85;
+  const deletingSpeed    = 50;
+  const pauseAfterType   = 1900;
+  const pauseAfterDelete = 380;
 
   function type() {
     const current = phrases[phraseIndex];
@@ -169,12 +273,12 @@
     }
   }
 
-  setTimeout(type, 800);
+  setTimeout(type, 700);
 })();
 
 
 // ============================================================
-// 6. PARTICLE / FLOATING DOT CANVAS BACKGROUND
+// 7. INTERACTIVE PARTICLE CONSTELLATION CANVAS
 // ============================================================
 (function initParticles() {
   const canvas = document.getElementById('particleCanvas');
@@ -183,6 +287,18 @@
 
   let particles = [];
   let animId;
+  const pointer = { x: null, y: null, radius: 130 };
+
+  window.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    if (e.clientY >= rect.top && e.clientY <= rect.bottom) {
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
+    } else {
+      pointer.x = null;
+      pointer.y = null;
+    }
+  });
 
   function resize() {
     canvas.width  = canvas.offsetWidth;
@@ -195,29 +311,45 @@
       particles.push({
         x:  Math.random() * canvas.width,
         y:  Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: (Math.random() - 0.5) * 0.4,
-        r:  Math.random() * 1.5 + 0.5,
-        opacity: Math.random() * 0.5 + 0.15,
-        color: Math.random() > 0.5 ? '0,255,136' : '0,212,255',
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.45,
+        r:  Math.random() * 1.8 + 0.6,
+        opacity: Math.random() * 0.55 + 0.2,
+        slot: Math.random() > 0.5 ? 1 : 2,
       });
     }
   }
 
   function drawConnections() {
-    const maxDist = 130;
+    const maxDist = 135;
     for (let i = 0; i < particles.length; i++) {
       for (let j = i + 1; j < particles.length; j++) {
         const dx = particles[i].x - particles[j].x;
         const dy = particles[i].y - particles[j].y;
         const dist = Math.sqrt(dx * dx + dy * dy);
         if (dist < maxDist) {
-          const alpha = (1 - dist / maxDist) * 0.12;
+          const alpha = (1 - dist / maxDist) * 0.16;
           ctx.beginPath();
           ctx.moveTo(particles[i].x, particles[i].y);
           ctx.lineTo(particles[j].x, particles[j].y);
-          ctx.strokeStyle = `rgba(0,255,136,${alpha})`;
-          ctx.lineWidth = 0.6;
+          ctx.strokeStyle = `rgba(${activeTheme.rgb1},${alpha})`;
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+        }
+      }
+
+      // Connect particle to mouse pointer
+      if (pointer.x !== null && pointer.y !== null) {
+        const dx = particles[i].x - pointer.x;
+        const dy = particles[i].y - pointer.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < pointer.radius) {
+          const alpha = (1 - dist / pointer.radius) * 0.35;
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(pointer.x, pointer.y);
+          ctx.strokeStyle = `rgba(${activeTheme.rgb2},${alpha})`;
+          ctx.lineWidth = 0.9;
           ctx.stroke();
         }
       }
@@ -225,8 +357,8 @@
   }
 
   function drawGrid() {
-    const step = 60;
-    ctx.strokeStyle = 'rgba(255,255,255,0.025)';
+    const step = 64;
+    ctx.strokeStyle = 'rgba(255,255,255,0.022)';
     ctx.lineWidth = 0.5;
     for (let x = 0; x < canvas.width; x += step) {
       ctx.beginPath();
@@ -249,6 +381,18 @@
     drawConnections();
 
     particles.forEach((p) => {
+      // Gentle pointer repulsion
+      if (pointer.x !== null && pointer.y !== null) {
+        const dx = p.x - pointer.x;
+        const dy = p.y - pointer.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < pointer.radius && dist > 0) {
+          const force = (pointer.radius - dist) / pointer.radius;
+          p.x += (dx / dist) * force * 1.1;
+          p.y += (dy / dist) * force * 1.1;
+        }
+      }
+
       p.x += p.vx;
       p.y += p.vy;
 
@@ -257,9 +401,10 @@
       if (p.y < 0) p.y = canvas.height;
       if (p.y > canvas.height) p.y = 0;
 
+      const rgb = p.slot === 1 ? activeTheme.rgb1 : activeTheme.rgb2;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${p.color},${p.opacity})`;
+      ctx.fillStyle = `rgba(${rgb},${p.opacity})`;
       ctx.fill();
     });
 
@@ -268,8 +413,8 @@
 
   function init() {
     resize();
-    const count = Math.floor((canvas.width * canvas.height) / 14000);
-    createParticles(Math.min(count, 90));
+    const count = Math.floor((canvas.width * canvas.height) / 13500);
+    createParticles(Math.min(count, 95));
     if (animId) cancelAnimationFrame(animId);
     animate();
   }
@@ -281,7 +426,7 @@
 
 
 // ============================================================
-// 7. SCROLL FADE-IN (INTERSECTION OBSERVER)
+// 8. SCROLL FADE-IN & STAGGERED TOOL CHIPS
 // ============================================================
 (function initFadeIn() {
   const targets = document.querySelectorAll('.fade-in');
@@ -289,16 +434,23 @@
 
   const observer = new IntersectionObserver(
     (entries) => {
-      entries.forEach((entry, i) => {
+      entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          // Stagger siblings within same parent
-          const siblings = entry.target.parentElement.querySelectorAll('.fade-in');
+          const siblings = entry.target.parentElement.querySelectorAll(':scope > .fade-in');
           let delay = 0;
           siblings.forEach((sib, idx) => {
-            if (sib === entry.target) delay = idx * 80;
+            if (sib === entry.target) delay = idx * 90;
           });
           setTimeout(() => {
             entry.target.classList.add('visible');
+
+            // Cascade tool chips inside about-tools
+            if (entry.target.classList.contains('about-tools')) {
+              const chips = entry.target.querySelectorAll('.tool-chip');
+              chips.forEach((chip, idx) => {
+                chip.style.transitionDelay = `${idx * 40}ms`;
+              });
+            }
           }, delay);
           observer.unobserve(entry.target);
         }
@@ -312,7 +464,41 @@
 
 
 // ============================================================
-// 8. SKILL BAR ANIMATION
+// 9. ANIMATED STAT COUNTERS
+// ============================================================
+(function initStatCounters() {
+  const counters = document.querySelectorAll('.stat-number[data-count]');
+  if (!counters.length) return;
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el     = entry.target;
+        const target = parseInt(el.dataset.count, 10) || 0;
+        const suffix = el.dataset.suffix || '';
+        const duration = 1200;
+        const startTime = performance.now();
+
+        function update(now) {
+          const progress = Math.min((now - startTime) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          el.textContent = Math.round(eased * target) + suffix;
+          if (progress < 1) requestAnimationFrame(update);
+        }
+        requestAnimationFrame(update);
+        observer.unobserve(el);
+      });
+    },
+    { threshold: 0.6 }
+  );
+
+  counters.forEach((c) => observer.observe(c));
+})();
+
+
+// ============================================================
+// 10. SKILL BAR ANIMATION
 // ============================================================
 (function initSkillBars() {
   const bars = document.querySelectorAll('.skill-bar');
@@ -329,7 +515,7 @@
         }
       });
     },
-    { threshold: 0.4 }
+    { threshold: 0.35 }
   );
 
   bars.forEach((bar) => observer.observe(bar));
@@ -337,7 +523,66 @@
 
 
 // ============================================================
-// 9. CONTACT FORM VALIDATION
+// 11. 3D CARD TILT & CURSOR SPOTLIGHT
+// ============================================================
+(function initCardTiltAndSpotlight() {
+  if (window.matchMedia('(pointer: coarse)').matches) return;
+
+  const cards = document.querySelectorAll(
+    '.project-card, .skill-category, .contact-form-wrapper, .contact-info-card'
+  );
+
+  cards.forEach((card) => {
+    card.classList.add('tilt-card');
+
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      // Spotlight coordinates
+      card.style.setProperty('--mouse-x', `${x}px`);
+      card.style.setProperty('--mouse-y', `${y}px`);
+
+      // Subtle 3D perspective tilt
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+      const rotateX = ((y - centerY) / centerY) * -4.5;
+      const rotateY = ((x - centerX) / centerX) * 4.5;
+
+      card.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-6px)`;
+    });
+
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = '';
+    });
+  });
+})();
+
+
+// ============================================================
+// 12. MAGNETIC BUTTON INTERACTION
+// ============================================================
+(function initMagneticButtons() {
+  if (window.matchMedia('(pointer: coarse)').matches) return;
+
+  const buttons = document.querySelectorAll('.hero-cta .btn, .footer-social a, .back-to-top');
+  buttons.forEach((btn) => {
+    btn.addEventListener('mousemove', (e) => {
+      const rect = btn.getBoundingClientRect();
+      const dx = (e.clientX - rect.left - rect.width / 2) * 0.22;
+      const dy = (e.clientY - rect.top - rect.height / 2) * 0.22;
+      btn.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    });
+    btn.addEventListener('mouseleave', () => {
+      btn.style.transform = '';
+    });
+  });
+})();
+
+
+// ============================================================
+// 13. CONTACT FORM VALIDATION (FORMSPREE)
 // ============================================================
 (function initContactForm() {
   const form = document.getElementById('contactForm');
@@ -355,7 +600,6 @@
   function validate() {
     let valid = true;
 
-    // Name
     if (!nameInput.value.trim()) {
       nameError.textContent = 'Please enter your name.';
       nameInput.style.borderColor = '#ff5555';
@@ -365,7 +609,6 @@
       nameInput.style.borderColor = '';
     }
 
-    // Email
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailInput.value.trim()) {
       emailError.textContent = 'Please enter your email address.';
@@ -380,7 +623,6 @@
       emailInput.style.borderColor = '';
     }
 
-    // Message
     if (!messageInput.value.trim() || messageInput.value.trim().length < 10) {
       messageError.textContent = 'Message must be at least 10 characters.';
       messageInput.style.borderColor = '#ff5555';
@@ -393,7 +635,6 @@
     return valid;
   }
 
-  // Live validation
   [nameInput, emailInput, messageInput].forEach((el) => {
     el.addEventListener('input', () => {
       if (el.style.borderColor === 'rgb(255, 85, 85)') validate();
@@ -404,7 +645,6 @@
     e.preventDefault();
     if (!validate()) return;
 
-    // Show spinner
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending...';
 
@@ -412,28 +652,25 @@
       const response = await fetch(form.action, {
         method: 'POST',
         headers: { 'Accept': 'application/json' },
-        body: new FormData(form)
+        body: new FormData(form),
       });
 
       if (response.ok) {
-        // Success — email sent to your Gmail!
         submitBtn.innerHTML = '<span>Send Message</span> <i class="fa-solid fa-paper-plane"></i>';
         submitBtn.disabled = false;
         successMsg.classList.add('show');
         form.reset();
         setTimeout(() => successMsg.classList.remove('show'), 6000);
       } else {
-        // Formspree error
         const data = await response.json();
         const errMsg = (data && data.errors)
-          ? data.errors.map(err => err.message).join(', ')
+          ? data.errors.map((err) => err.message).join(', ')
           : 'Something went wrong. Please try again.';
         submitBtn.innerHTML = '<span>Try Again</span> <i class="fa-solid fa-rotate-right"></i>';
         submitBtn.disabled = false;
         alert('Error: ' + errMsg);
       }
-    } catch (err) {
-      // Network error
+    } catch (_) {
       submitBtn.innerHTML = '<span>Try Again</span> <i class="fa-solid fa-rotate-right"></i>';
       submitBtn.disabled = false;
       alert('Network error. Please check your connection and try again.');
@@ -443,7 +680,7 @@
 
 
 // ============================================================
-// 10. FOOTER YEAR
+// 14. FOOTER YEAR
 // ============================================================
 (function setYear() {
   const el = document.getElementById('year');
