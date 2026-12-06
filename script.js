@@ -9,9 +9,9 @@
 // 0. THEME CONFIG & PARTICLE PALETTE SYNC
 // ============================================================
 const THEMES = [
-  { id: 'aurora', label: 'Aurora', rgb1: '168,85,247',  rgb2: '255,107,107' },
   { id: 'solar',  label: 'Solar',  rgb1: '245,158,11',  rgb2: '20,184,166'  },
   { id: 'ocean',  label: 'Ocean',  rgb1: '99,102,241',  rgb2: '34,211,238'  },
+  { id: 'aurora', label: 'Aurora', rgb1: '168,85,247',  rgb2: '255,107,107' },
 ];
 
 let activeTheme = THEMES[0];
@@ -22,19 +22,19 @@ let activeTheme = THEMES[0];
 
   function applyTheme(themeObj) {
     activeTheme = themeObj;
-    if (themeObj.id === 'aurora') {
+    if (themeObj.id === 'solar') {
       document.documentElement.removeAttribute('data-color-theme');
     } else {
       document.documentElement.setAttribute('data-color-theme', themeObj.id);
     }
     if (labelEl) labelEl.textContent = themeObj.label;
-    try { localStorage.setItem('portfolio-theme', themeObj.id); } catch (_) {}
+    try { localStorage.setItem('portfolio-theme-v3', themeObj.id); } catch (_) {}
     window.dispatchEvent(new CustomEvent('themechange', { detail: themeObj }));
   }
 
-  // Restore saved theme if present
+  // Restore saved theme if present (defaults to Solar)
   try {
-    const saved = localStorage.getItem('portfolio-theme');
+    const saved = localStorage.getItem('portfolio-theme-v3');
     const found = THEMES.find((t) => t.id === saved);
     if (found) applyTheme(found);
   } catch (_) {}
@@ -177,30 +177,42 @@ let activeTheme = THEMES[0];
 // 4. HAMBURGER MOBILE MENU
 // ============================================================
 (function initHamburger() {
-  const navbar = document.getElementById('navbar');
-  const btn    = document.getElementById('hamburger');
-  const menu   = document.getElementById('navLinks');
+  const navbar   = document.getElementById('navbar');
+  const btn      = document.getElementById('hamburger');
+  const menu     = document.getElementById('navLinks');
+  const backdrop = document.getElementById('navBackdrop');
   if (!btn || !menu) return;
 
-  btn.addEventListener('click', () => {
-    btn.classList.toggle('open');
-    menu.classList.toggle('open');
-    document.body.style.overflow = menu.classList.contains('open') ? 'hidden' : '';
-  });
+  function closeMenu() {
+    btn.classList.remove('open');
+    menu.classList.remove('open');
+    if (backdrop) backdrop.classList.remove('open');
+    document.body.style.overflow = '';
+  }
 
-  menu.querySelectorAll('.nav-link').forEach((link) => {
-    link.addEventListener('click', () => {
-      btn.classList.remove('open');
-      menu.classList.remove('open');
-      document.body.style.overflow = '';
-    });
+  function toggleMenu() {
+    const isOpen = menu.classList.toggle('open');
+    btn.classList.toggle('open', isOpen);
+    if (backdrop) backdrop.classList.toggle('open', isOpen);
+    document.body.style.overflow = isOpen ? 'hidden' : '';
+  }
+
+  btn.addEventListener('click', toggleMenu);
+  if (backdrop) backdrop.addEventListener('click', closeMenu);
+
+  menu.querySelectorAll('.nav-link, .nav-mobile-cta, .nav-mobile-socials a').forEach((link) => {
+    link.addEventListener('click', closeMenu);
   });
 
   document.addEventListener('click', (e) => {
-    if (navbar && !navbar.contains(e.target) && menu.classList.contains('open')) {
-      btn.classList.remove('open');
-      menu.classList.remove('open');
-      document.body.style.overflow = '';
+    if (navbar && !navbar.contains(e.target) && !menu.contains(e.target) && menu.classList.contains('open')) {
+      closeMenu();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu.classList.contains('open')) {
+      closeMenu();
     }
   });
 })();
@@ -289,15 +301,27 @@ let activeTheme = THEMES[0];
   let animId;
   const pointer = { x: null, y: null, radius: 130 };
 
-  window.addEventListener('mousemove', (e) => {
+  function updatePointer(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
-    if (e.clientY >= rect.top && e.clientY <= rect.bottom) {
-      pointer.x = e.clientX - rect.left;
-      pointer.y = e.clientY - rect.top;
+    if (clientY >= rect.top && clientY <= rect.bottom) {
+      pointer.x = clientX - rect.left;
+      pointer.y = clientY - rect.top;
     } else {
       pointer.x = null;
       pointer.y = null;
     }
+  }
+
+  window.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY));
+  window.addEventListener('touchstart', (e) => {
+    if (e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  window.addEventListener('touchend', () => {
+    pointer.x = null;
+    pointer.y = null;
   });
 
   function resize() {
@@ -523,14 +547,29 @@ let activeTheme = THEMES[0];
 
 
 // ============================================================
-// 11. 3D CARD TILT & CURSOR SPOTLIGHT
+// 11. 3D CARD TILT, SPOTLIGHT & MOBILE SCROLL ACTIVATION
 // ============================================================
 (function initCardTiltAndSpotlight() {
-  if (window.matchMedia('(pointer: coarse)').matches) return;
-
   const cards = document.querySelectorAll(
     '.project-card, .skill-category, .contact-form-wrapper, .contact-info-card, .cert-showcase'
   );
+
+  // Mobile / Touch: activate subtle glow & mockup pulse when scrolled into view
+  if (window.matchMedia('(pointer: coarse)').matches) {
+    const projectCards = document.querySelectorAll('.project-card');
+    if (projectCards.length) {
+      const mobileObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            entry.target.classList.toggle('in-view-mobile', entry.isIntersecting);
+          });
+        },
+        { threshold: 0.35 }
+      );
+      projectCards.forEach((pc) => mobileObserver.observe(pc));
+    }
+    return;
+  }
 
   cards.forEach((card) => {
     card.classList.add('tilt-card');
